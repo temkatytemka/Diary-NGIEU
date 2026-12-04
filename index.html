@@ -106,6 +106,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 #hwbtn{font-size:15px;font-weight:700;color:var(--hw-ink);border-color:var(--hw-line);background:var(--hw-bg)}
 .chip{border:1.5px solid var(--accent);background:transparent;color:var(--accent);border-radius:99px;padding:4px 12px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:8px}
 .foot .ghost{padding:2px 0}
+.tom{border-color:var(--accent);background:var(--accent-soft)}
+.tomhw{font-size:15px;margin:4px 0;overflow-wrap:anywhere}
 #toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:5;max-width:90%;text-align:center}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--nav-bg);border-top:1px solid var(--line);padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
 nav .inner{display:flex;gap:6px;max-width:640px;margin:0 auto}
@@ -418,16 +420,84 @@ nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent
     toast.timer = setTimeout(function(){ t.style.opacity = '0'; }, 2600);
   }
   function getTheme(){ try{ return localStorage.getItem('study-diary-theme') === 'light' ? 'light' : 'dark'; }catch(e){ return 'dark'; } }
+  function tgApp(){ return window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null; }
   function tgColors(t){
     try{
-      var tg = window.Telegram && window.Telegram.WebApp;
+      var tg = tgApp();
       if(!tg) return;
       var c = t === 'light' ? '#f1eeff' : '#0f131c';
       tg.setHeaderColor(c); tg.setBackgroundColor(c);
     }catch(e){}
   }
   function setTheme(t){ try{ localStorage.setItem('study-diary-theme', t); }catch(e){} document.documentElement.setAttribute('data-theme', t); tgColors(t); }
-  function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+
+  /* Облако Telegram: состояние режется на куски по 3000 знаков (лимит значения 4096). */
+  var cloudTimer = null;
+  function cloudOk(){
+    var tg = tgApp();
+    return !!(tg && tg.initData && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9'));
+  }
+  function chunks(str, size){
+    var out = [], i = 0;
+    while(i < str.length){
+      var end = Math.min(i + size, str.length);
+      var c = str.charCodeAt(end - 1);
+      if(end < str.length && c >= 0xD800 && c <= 0xDBFF) end--;
+      out.push(str.slice(i, end)); i = end;
+    }
+    return out;
+  }
+  function cloudPush(){
+    if(!cloudOk()) return;
+    clearTimeout(cloudTimer);
+    cloudTimer = setTimeout(function(){
+      try{
+        var parts = chunks(JSON.stringify(state), 3000);
+        var obj = {dn: JSON.stringify({n: parts.length, ts: state.ts})};
+        parts.forEach(function(x, i){ obj['d' + i] = x; });
+        tgApp().CloudStorage.setItems(obj, function(){});
+      }catch(e){}
+    }, 800);
+  }
+  function cloudPull(){
+    if(!cloudOk()) return;
+    var cs = tgApp().CloudStorage;
+    cs.getItem('dn', function(err, v){
+      var meta = null;
+      try{ meta = v ? JSON.parse(v) : null; }catch(e){}
+      if(err || !meta || !meta.n){
+        if(!state.ts) state.ts = Date.now();
+        try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+        cloudPush();
+        return;
+      }
+      var mine = state.ts || 0;
+      if((meta.ts || 0) <= mine){ if((meta.ts || 0) < mine) cloudPush(); return; }
+      var keys = [];
+      for(var i = 0; i < meta.n; i++) keys.push('d' + i);
+      cs.getItems(keys, function(err2, vals){
+        if(err2 || !vals) return;
+        var json = '';
+        for(var j = 0; j < meta.n; j++){
+          if(typeof vals['d' + j] !== 'string') return;
+          json += vals['d' + j];
+        }
+        try{
+          var cloud = JSON.parse(json);
+          if(!cloud || !Array.isArray(cloud.entries) || !Array.isArray(cloud.subjects)) return;
+          state = normalize(cloud);
+          try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+          draft.subject = state.subjects[0];
+          render();
+        }catch(e){}
+      });
+    });
+  }
+  function save(){
+    state.ts = Date.now();
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+    cloudPush();
+  }
 
   function h(tag, props){
     var el = document.createElement(tag);
@@ -515,6 +585,32 @@ nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent
     return h('div', {class:'daybar'}, left, right);
   }
 
+  function tomorrowCard(){
+    var tm = addDays(today(), 1), d = parse(tm);
+    var ps = pairsFor(tm).filter(function(p){ return state.cancelled[tm + '|' + p.id] !== true; });
+    var card = h('div', {class:'panel tom'}, h('h2', {text:'Завтра, ' + WDLONG[d.getDay()].toLowerCase()}));
+    if(!ps.length){
+      card.appendChild(h('p', {class:'hint', style:'margin:0', text:'Пар нет.'}));
+      return card;
+    }
+    var starts = ps.map(function(p){ return p.start; }).filter(Boolean).sort();
+    var ends = ps.map(function(p){ return p.end; }).filter(Boolean).sort();
+    var n = ps.length, word = (n % 10 === 1 && n !== 11) ? 'пара' : ((n % 10 >= 2 && n % 10 <= 4 && (n < 12 || n > 14)) ? 'пары' : 'пар');
+    card.appendChild(h('p', {class:'hint', style:'margin:0 0 8px', text: n + ' ' + word + (starts.length && ends.length ? ', ' + starts[0] + '–' + ends[ends.length - 1] : '')}));
+    var seen = {}, any = false;
+    ps.forEach(function(p){
+      if(seen[p.subject]) return;
+      seen[p.subject] = true;
+      hwFor(p.subject, tm).due.forEach(function(w){
+        if(w.done) return;
+        any = true;
+        card.appendChild(h('div', {class:'tomhw'}, h('b', {text:p.subject + ': '}), document.createTextNode(w.text)));
+      });
+    });
+    if(!any) card.appendChild(h('p', {class:'hint', style:'margin:0', text:'Дз нет.'}));
+    return card;
+  }
+
   function hwSubjects(){
     var seen = {}, out = [];
     state.pairs.forEach(function(p){ if(!seen[p.subject]){ seen[p.subject] = true; out.push(p.subject); } });
@@ -590,6 +686,7 @@ nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent
     root.appendChild(weekStrip());
     if(adding) root.appendChild(entryForm());
     if(addingHw) root.appendChild(hwForm());
+    if(sel === today() && !adding && !addingHw) root.appendChild(tomorrowCard());
     var list = state.entries.filter(function(e){ return e.date === sel; });
     list.sort(function(a,b){ return (a.time || '') < (b.time || '') ? -1 : 1; });
     var ps = pairsFor(sel);
@@ -875,7 +972,7 @@ nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent
   /* ---------- Резервная копия ---------- */
   function backupPanel(){
     var backup = h('div', {class:'panel', style:'margin-top:22px'}, h('h2', {text:'Резервная копия'}));
-    backup.appendChild(h('p', {class:'hint', style:'margin:0 0 10px;color:var(--muted);font-size:14px', text:'Записи хранятся в этом браузере. Скопируй копию и сохрани в заметки, чтобы не потерять.'}));
+    backup.appendChild(h('p', {class:'hint', style:'margin:0 0 10px;color:var(--muted);font-size:14px', text: cloudOk() ? 'Записи синхронизируются с облаком Telegram. Копию можно сохранить и вручную.' : 'Записи хранятся в этом браузере. Скопируй копию и сохрани в заметки, чтобы не потерять.'}));
     var area = h('textarea', {id:'b-area', 'aria-label':'Данные копии', placeholder:'Сюда вставь копию, чтобы восстановить'});
     var msg = h('p', {style:'margin:10px 0 0;color:var(--muted);font-size:14px', role:'status'});
     backup.appendChild(area);
@@ -924,8 +1021,9 @@ nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent
     tabs();
   }
   document.documentElement.setAttribute('data-theme', getTheme());
-  try{ if(window.Telegram && window.Telegram.WebApp){ window.Telegram.WebApp.ready(); window.Telegram.WebApp.expand(); tgColors(getTheme()); } }catch(e){}
+  try{ var tg0 = tgApp(); if(tg0){ tg0.ready(); tg0.expand(); tgColors(getTheme()); } }catch(e){}
   render();
+  cloudPull();
 })();
 </script>
 </body>
