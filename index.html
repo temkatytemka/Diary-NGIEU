@@ -8,11 +8,11 @@
 <style>
 /* Layout: schedule-style app. Header, week strip, time column + rounded cards, bottom tab bar. Two themes: dark (default) and a lavender light one. */
 :root{
-  --bg:#0f131c; --card:#111621; --line:#2a3040; --ink:#ffffff; --muted:#8d94a6; --chip:#232938;
-  --accent:#e8556f; --accent-soft:#2a1a22; --ok:#3ecf7a; --ok-soft:#14261d; --ok-line:#1f6b40;
-  --bad:#ff5f5f; --bad-soft:#2a1717; --bad-line:#7a2b2b;
+  --bg:#14111f; --card:#1c1830; --line:#2e2850; --ink:#f3f0ff; --muted:#9a93c4; --chip:#2a2448;
+  --accent:#9b7bff; --accent-soft:#2b2150; --ok:#3ecf7a; --ok-soft:#14261d; --ok-line:#1f6b40;
+  --bad:#ff6b8a; --bad-soft:#2f1626; --bad-line:#7a2b4a;
   --hw-line:#6b4a14; --hw-bg:#241b0c; --hw-ink:#ffb020;
-  --dot:#c05bd8; --dot-sel:#5b1b6e; --sel-border:#6c8cff; --nav-bg:#0b0e15; --shadow:none;
+  --on-accent:#14111f; --dot:#ff4fa3; --dot-sel:#ff4fa3; --sel-border:#9b7bff; --nav-bg:#0f0c1a; --shadow:none;
   --font:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,system-ui,sans-serif;
   color-scheme: dark;
 }
@@ -21,7 +21,7 @@
   --accent:#7a4dff; --accent-soft:#e9e1ff; --ok:#0c8f50; --ok-soft:#ddf5e8; --ok-line:#9ddbb8;
   --bad:#d92d48; --bad-soft:#ffe4e9; --bad-line:#f2a7b4;
   --hw-line:#f1c26a; --hw-bg:#fff3d9; --hw-ink:#b35f00;
-  --dot:#ff4fa3; --dot-sel:#ffffff; --sel-border:#7a4dff; --nav-bg:#ffffff; --shadow:0 3px 0 #ddd6fb;
+  --on-accent:#ffffff; --dot:#ff4fa3; --dot-sel:#ffffff; --sel-border:#7a4dff; --nav-bg:#ffffff; --shadow:0 3px 0 #ddd6fb;
   color-scheme: light;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -45,7 +45,7 @@ h1{font-size:26px;font-weight:800;margin:0;letter-spacing:-.02em;text-wrap:balan
 .day i{width:5px;height:5px;border-radius:50%;background:transparent;margin-top:2px}
 .day.has i{background:var(--dot)}
 .day.sel{background:var(--accent);border-color:var(--sel-border)}
-.day.sel small,.day.sel b{color:#fff}
+.day.sel small,.day.sel b{color:var(--on-accent)}
 .day.sel.has i{background:var(--dot-sel)}
 .day.today:not(.sel){border-color:var(--accent)}
 .item{display:grid;grid-template-columns:60px 1fr;gap:10px;margin-bottom:14px}
@@ -56,6 +56,7 @@ h1{font-size:26px;font-weight:800;margin:0;letter-spacing:-.02em;text-wrap:balan
 .pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
 .pill{font-size:12px;border-radius:99px;padding:3px 10px;background:var(--chip);color:var(--muted);border:1px solid transparent}
 .pill.ok{background:var(--ok-soft);color:var(--ok);border-color:var(--ok-line)}
+.pill.warn{background:rgba(255,184,77,.14);color:#e0a43a;border-color:rgba(255,184,77,.4)}
 .pill.bad{background:var(--bad-soft);color:var(--bad);border-color:var(--bad-line)}
 .kind{color:var(--muted);font-size:14px;margin:0 0 3px}
 .name{font-size:18px;font-weight:700;line-height:1.2;margin:0;overflow-wrap:anywhere}
@@ -74,7 +75,7 @@ input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:va
 textarea{min-height:90px;resize:vertical}
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.primary{width:100%;background:var(--accent);color:#fff;border:none;border-radius:14px;padding:12px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit}
+.primary{width:100%;background:var(--accent);color:var(--on-accent);border:none;border-radius:14px;padding:12px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit}
 .secondary{background:var(--chip);color:var(--ink);border:none;border-radius:12px;padding:10px 14px;font-size:15px;cursor:pointer;font-family:inherit}
 .row{display:flex;gap:8px}
 .row>*{min-width:0}
@@ -94,7 +95,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .when .tag.live{color:var(--ok);border-color:var(--ok-line)}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:99px;padding:7px 13px;font-size:14px;cursor:pointer;font-family:inherit}
-.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .hw{margin-top:12px;padding:10px 12px;border:1.5px solid var(--hw-line);background:var(--hw-bg);border-radius:14px}
 .hw.given{border-color:var(--line);background:transparent}
 .hw.hwdone{opacity:.6;border-color:var(--line);background:transparent}
@@ -102,7 +103,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .hw.given .hwl,.hwdone .hwl{color:var(--muted)}
 .hwt{margin:4px 0 0;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
 .day.hwdue i{background:var(--hw-ink)}
-.day.sel.hwdue i{background:#fff}
+.day.sel.hwdue i{background:var(--on-accent)}
 #hwbtn{font-size:15px;font-weight:700;color:var(--hw-ink);border-color:var(--hw-line);background:var(--hw-bg)}
 .chip{border:1.5px solid var(--accent);background:transparent;color:var(--accent);border-radius:99px;padding:4px 12px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;margin-bottom:8px}
 .foot .ghost{padding:2px 0}
@@ -339,6 +340,11 @@ nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent
    }
   ];
   var SEED_CANCELLED = {"2026-12-03|s-thu-3": "hide", "2026-12-03|s-thu-4": true};
+  var C26_PAIRS = [{"id": "c-mon-4", "dow": 1, "week": "all", "num": 4, "start": "13:45", "end": "15:15", "subject": "Математика", "kind": "Лекционные занятия", "teacher": "Зуева А. Д.", "room": "221А-2"}, {"id": "c-mon-5", "dow": 1, "week": "all", "num": 5, "start": "15:25", "end": "16:55", "subject": "Группа здоровья", "kind": "Другое", "teacher": "Распругина Н. В.", "room": ""}, {"id": "c-once-1", "replaced": true, "replaced": true, "dow": 1, "num": 1, "start": "08:00", "end": "09:30", "subject": "География", "kind": "Практические занятия", "teacher": "Куприна Т. Е.", "room": "141", "date": "2026-12-07", "added": true}, {"id": "c-once-2", "replaced": true, "dow": 1, "num": 2, "start": "09:40", "end": "11:10", "subject": "Основы проектной деятельности", "kind": "Практические занятия", "teacher": "Замяткина Н. А.", "room": "133", "date": "2026-12-07", "added": true}, {"id": "c-once-3", "dow": 1, "num": 3, "start": "11:20", "end": "12:50", "subject": "Основы проектной деятельности", "kind": "Практические занятия", "teacher": "Замяткина Н. А.", "room": "214А", "date": "2026-12-07", "added": true}, {"id": "c-tue-1", "dow": 2, "week": "all", "num": 1, "start": "08:00", "end": "09:30", "subject": "Биология", "kind": "Лекционные занятия", "teacher": "Мартьянычев А. В.", "room": "308"}, {"id": "c-tue-2", "dow": 2, "week": "all", "num": 2, "start": "09:40", "end": "11:10", "subject": "Литература", "kind": "Лекционные занятия", "teacher": "Замяткина Н. А.", "room": "137"}, {"id": "c-tue-3a", "dow": 2, "week": "all", "num": 3, "start": "12:05", "end": "13:35", "subject": "Иностранный язык", "kind": "Практические занятия", "teacher": "Рындина Д. В. · подгр. 1", "room": "112"}, {"id": "c-tue-3b", "dow": 2, "week": "all", "num": 3, "start": "12:05", "end": "13:35", "subject": "Иностранный язык", "kind": "Практические занятия", "teacher": "Гузнова А. В. · подгр. 2", "room": "113"}, {"id": "c-tue-4", "dow": 2, "week": "all", "num": 4, "start": "13:45", "end": "15:15", "subject": "Физика", "kind": "Лекционные занятия", "teacher": "Жуков С. С.", "room": "221А-1"}, {"id": "c-wed-1", "dow": 3, "week": "all", "num": 1, "start": "08:00", "end": "09:30", "subject": "Информатика", "kind": "Лекционные занятия", "teacher": "Таланова М. Б.", "room": "221А-2"}, {"id": "c-wed-2a", "dow": 3, "week": "all", "num": 2, "start": "09:40", "end": "11:10", "subject": "Физическая культура", "kind": "Практические занятия", "teacher": "Краснов (ФК) А. С. · подгр. 1", "room": ""}, {"id": "c-wed-2b", "dow": 3, "week": "all", "num": 2, "start": "09:40", "end": "11:10", "subject": "Физическая культура", "kind": "Практические занятия", "teacher": "Лединцов (ФК) И. А. · подгр. 2", "room": ""}, {"id": "c-wed-4", "dow": 3, "week": "all", "num": 4, "start": "13:45", "end": "15:15", "subject": "Основы проектной деятельности", "kind": "Лекционные занятия", "teacher": "Шальнова К. Р.", "room": "137"}, {"id": "c-thu-1a", "dow": 4, "week": "all", "num": 1, "start": "08:00", "end": "09:30", "subject": "Информатика", "kind": "Практические занятия", "teacher": "Таланова М. Б. · подгр. 1", "room": "220"}, {"id": "c-thu-1b", "dow": 4, "week": "all", "num": 1, "start": "08:00", "end": "09:30", "subject": "Информатика", "kind": "Практические занятия", "teacher": "Виноградова Т. А. · подгр. 2", "room": "220А"}, {"id": "c-thu-2", "dow": 4, "week": "all", "num": 2, "start": "09:40", "end": "11:10", "subject": "География", "kind": "Лекционные занятия", "teacher": "Куприна Т. Е.", "room": "141"}, {"id": "c-thu-3", "dow": 4, "week": "all", "num": 3, "start": "12:05", "end": "13:35", "subject": "Обществознание (блок общество)", "kind": "Лекционные занятия", "teacher": "Горева Ю. А.", "room": "137"}, {"id": "c-fri-1a", "dow": 5, "week": "all", "num": 1, "start": "08:00", "end": "09:30", "subject": "Физическая культура", "kind": "Практические занятия", "teacher": "Краснов (ФК) А. С. · подгр. 1", "room": ""}, {"id": "c-fri-1b", "dow": 5, "week": "all", "num": 1, "start": "08:00", "end": "09:30", "subject": "Физическая культура", "kind": "Практические занятия", "teacher": "Лединцов (ФК) И. А. · подгр. 2", "room": ""}, {"id": "c-fri-2", "dow": 5, "week": "all", "num": 2, "start": "09:40", "end": "11:10", "subject": "Математика", "kind": "Практические занятия", "teacher": "Зуева А. Д.", "room": "131"}];
+  var GROUPS = [
+    {name:'Б-26ПфО', pairs:SEED_PAIRS, cancelled:SEED_CANCELLED},
+    {name:'С-26ПдО', pairs:C26_PAIRS, cancelled:{}}
+  ];
   var REPEATS = [['all','Каждую неделю'],['up','Верхняя'],['down','Нижняя'],['once','Один раз']];
   var KINDS = ['Лекция','Практические занятия','Лабораторная работа','Другое'];
 
@@ -353,6 +359,7 @@ nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent
   var stripNode = null, stripFrom = '', stripTo = '', stripBtns = {}, stripFresh = false;
   var pairsCache = {}, ndCache = {};
   var moreOpen = null;
+  var replOpen = null, replDraft = null;
   var addingHw = false;
   var hwNew = {subject:'', text:''};
   var hwDraft = '';
@@ -399,8 +406,31 @@ nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent
     }
     return s;
   }
+  function startGroup(g){
+    Object.keys(DEFAULT_TIMES).forEach(function(k){ if(!state.times[k]) state.times[k] = DEFAULT_TIMES[k]; });
+    if(g){
+      g.pairs.forEach(function(p){
+        state.pairs.push(JSON.parse(JSON.stringify(p)));
+        if(state.subjects.indexOf(p.subject) < 0) state.subjects.push(p.subject);
+      });
+      Object.keys(g.cancelled).forEach(function(k){ state.cancelled[k] = g.cancelled[k]; });
+    }
+    delete state.needSetup;
+    save(); view = g ? 'diary' : 'pairs'; render();
+    if(!g) toast('Добавь свои пары на этой вкладке');
+  }
+  function setupView(){
+    var box = h('div', {class:'panel', style:'margin-top:8px'},
+      h('h2', {text:'С чего начнём?'}),
+      h('p', {style:'margin:0 0 14px;color:var(--muted);font-size:14px', text:'Расписание и дз у каждого свои, их видишь только ты.'}));
+    GROUPS.forEach(function(g, i){
+      box.appendChild(h('button', {type:'button', style: i ? 'margin-top:10px' : '', text:'Группа ' + g.name + ': готовое расписание', onclick:function(){ startGroup(g); }}));
+    });
+    box.appendChild(h('button', {class:'secondary', type:'button', style:'margin-top:10px', text:'Другая группа: добавлю пары сам', onclick:function(){ startGroup(null); }}));
+    return h('div', {}, box);
+  }
   function load(){
-    var fresh = {subjects: DEFAULT_SUBJECTS.slice(), entries: [], tasks: []};
+    var fresh = {subjects: DEFAULT_SUBJECTS.slice(), entries: [], tasks: [], needSetup: true, v: 3};
     return normalize(loadRaw(fresh));
   }
   function loadRaw(fresh){
@@ -425,7 +455,7 @@ nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent
     try{
       var tg = tgApp();
       if(!tg) return;
-      var c = t === 'light' ? '#f1eeff' : '#0f131c';
+      var c = t === 'light' ? '#f1eeff' : '#14111f';
       tg.setHeaderColor(c); tg.setBackgroundColor(c);
     }catch(e){}
   }
@@ -433,6 +463,7 @@ nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent
 
   /* Облако Telegram: состояние режется на куски по 3000 знаков (лимит значения 4096). */
   var cloudTimer = null;
+  var cloudChecked = false;
   function cloudOk(){
     var tg = tgApp();
     return !!(tg && tg.initData && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast('6.9'));
@@ -460,7 +491,8 @@ nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent
     }, 800);
   }
   function cloudPull(){
-    if(!cloudOk()) return;
+    var fin = function(){ cloudChecked = true; if(state.needSetup) render(); };
+    if(!cloudOk()){ fin(); return; }
     var cs = tgApp().CloudStorage;
     cs.getItem('dn', function(err, v){
       var meta = null;
@@ -469,27 +501,28 @@ nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent
         if(!state.ts) state.ts = Date.now();
         try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
         cloudPush();
+        fin();
         return;
       }
       var mine = state.ts || 0;
-      if((meta.ts || 0) <= mine){ if((meta.ts || 0) < mine) cloudPush(); return; }
+      if((meta.ts || 0) <= mine){ if((meta.ts || 0) < mine) cloudPush(); fin(); return; }
       var keys = [];
       for(var i = 0; i < meta.n; i++) keys.push('d' + i);
       cs.getItems(keys, function(err2, vals){
-        if(err2 || !vals) return;
+        if(err2 || !vals){ fin(); return; }
         var json = '';
         for(var j = 0; j < meta.n; j++){
-          if(typeof vals['d' + j] !== 'string') return;
+          if(typeof vals['d' + j] !== 'string'){ fin(); return; }
           json += vals['d' + j];
         }
         try{
           var cloud = JSON.parse(json);
-          if(!cloud || !Array.isArray(cloud.entries) || !Array.isArray(cloud.subjects)) return;
+          if(!cloud || !Array.isArray(cloud.entries) || !Array.isArray(cloud.subjects)){ fin(); return; }
           state = normalize(cloud);
           try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
           draft.subject = state.subjects[0];
-          render();
-        }catch(e){}
+          cloudChecked = true; render();
+        }catch(e){ fin(); }
       });
     });
   }
@@ -870,7 +903,8 @@ nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent
     }
     var pills = h('div', {class:'pills'});
     if(off) pills.appendChild(h('span', {class:'pill bad', text:'Отменено'}));
-    if(p.added) pills.appendChild(h('span', {class:'pill ok', text:'Добавлено'}));
+    if(p.replaced) pills.appendChild(h('span', {class:'pill warn', text:'Заменено'}));
+    else if(p.added) pills.appendChild(h('span', {class:'pill ok', text:'Добавлено'}));
     if(p.flow) pills.appendChild(h('span', {class:'pill', text:'Поток · 2 группы'}));
     var hkey = p.id + '|' + ds;
     var card = h('div', {class:'card' + (off ? ' cancelled' : '')});
@@ -904,6 +938,28 @@ nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent
     var id = 'p' + p.id + ds, more = moreOpen === id, armed = armedDelete === id;
     card.appendChild(h('div', {class:'foot'},
       h('button', {class:'ghost', type:'button', text: more ? 'Скрыть' : 'Ещё', onclick:function(){ moreOpen = more ? null : id; armedDelete = null; render(); }})));
+    if(replOpen === id && replDraft){
+      var fld = function(label, key, type, ph){
+        return h('div', {class:'field'}, h('span', {class:'lbl', text:label}),
+          h('input', {type:type || 'text', value:replDraft[key], placeholder:ph || '', 'aria-label':label, oninput:function(e){ replDraft[key] = e.target.value; }}));
+      };
+      card.appendChild(h('div', {style:'margin-top:14px'},
+        h('p', {class:'hint', style:'margin:0 0 10px;color:var(--muted);font-size:14px', text:'Изменится только ' + fmtShort(ds) + ', остальные недели останутся как есть.'}),
+        fld('Предмет', 'subject'), fld('Преподаватель', 'teacher'), fld('Аудитория', 'room'),
+        h('div', {class:'row'}, fld('Начало', 'start', 'time'), fld('Конец', 'end', 'time')),
+        h('div', {class:'row'},
+          h('button', {type:'button', text:'Сохранить замену', onclick:function(){
+            var d = replDraft, subj = d.subject.trim();
+            if(!subj){ toast('Впиши предмет'); return; }
+            var np = {id:'r' + uid(), dow:p.dow, num:p.num, start:d.start || p.start, end:d.end || p.end, subject:subj, kind:d.kind, teacher:d.teacher.trim(), room:d.room.trim(), date:ds, added:true, replaced:true};
+            if(p.date){ np.id = p.id; state.pairs = state.pairs.filter(function(x){ return x.id !== p.id; }); np.from = p.from; }
+            else { np.from = p.id; state.cancelled[key] = 'hide'; }
+            state.pairs.push(np);
+            if(state.subjects.indexOf(subj) < 0) state.subjects.push(subj);
+            replOpen = null; replDraft = null; moreOpen = null; save(); render(); toast('Замена сохранена');
+          }}),
+          h('button', {class:'secondary', type:'button', text:'Отмена', onclick:function(){ replOpen = null; replDraft = null; render(); }}))));
+    }
     if(more){
       card.appendChild(h('div', {class:'acts', style:'margin-top:0'},
         h('button', {type:'button', text:'Записать', onclick:function(){
@@ -911,6 +967,16 @@ nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent
           if(state.subjects.indexOf(p.subject) < 0){ state.subjects.push(p.subject); save(); }
           adding = true; addingHw = false; moreOpen = null; render(); window.scrollTo(0,0);
         }}),
+        h('button', {type:'button', text:'Заменить в этот день', onclick:function(){
+          replOpen = id;
+          replDraft = {subject:p.subject, kind:p.kind || '', teacher:p.teacher || '', room:p.room || '', start:p.start || '', end:p.end || ''};
+          render();
+        }}),
+        p.from ? h('button', {type:'button', class:'mute', text:'Вернуть как в расписании', onclick:function(){
+          delete state.cancelled[ds + '|' + p.from];
+          state.pairs = state.pairs.filter(function(x){ return x.id !== p.id; });
+          moreOpen = null; save(); render(); toast('Вернул исходную пару');
+        }}) : null,
         h('button', {type:'button', class:'mute', text: off ? 'Вернуть пару' : 'Отменить в этот день', onclick:function(){
           if(off) delete state.cancelled[key]; else state.cancelled[key] = true;
           save(); render();
@@ -1119,6 +1185,14 @@ nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent
     pairsCache = {}; ndCache = {};
     var app = document.getElementById('app');
     app.textContent = '';
+    if(state.needSetup){
+      if(cloudChecked || !cloudOk()) app.appendChild(setupView());
+      document.getElementById('ttl').textContent = 'Дневник';
+      document.getElementById('addbtn').style.display = 'none';
+      document.getElementById('hwbtn').style.display = 'none';
+      document.getElementById('tabs').textContent = '';
+      return;
+    }
     var views = {diary:diaryView, pairs:pairsView};
     var titles = {diary:'Дневник', pairs:'Расписание'};
     app.appendChild(views[view]());
