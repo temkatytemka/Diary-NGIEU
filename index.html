@@ -497,6 +497,72 @@ nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent
     state.ts = Date.now();
     try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
     cloudPush();
+    remindSoon();
+  }
+
+  /* Напоминания: тексты на ближайшие 14 дней уходят на сервер, он шлёт нужный каждый вечер. */
+  var remindTimer = null;
+  function reminderText(ds){
+    var ps = pairsFor(ds).filter(function(p){ return state.cancelled[ds + '|' + p.id] !== true; });
+    if(!ps.length) return '';
+    var d = parse(ds);
+    var lines = ['Завтра, ' + WDLONG[d.getDay()].toLowerCase() + ', ' + fmtShort(ds) + ':'];
+    ps.forEach(function(p){
+      lines.push(p.num + ' пара ' + (p.start || '') + (p.end ? '–' + p.end : '') + ' · ' + p.subject + (p.room ? ' (ауд. ' + p.room + ')' : ''));
+    });
+    var hw = [], seen = {};
+    ps.forEach(function(p){
+      if(seen[p.subject]) return;
+      seen[p.subject] = true;
+      hwFor(p.subject, ds).due.forEach(function(w){ if(!w.done) hw.push(p.subject + ': ' + w.text); });
+    });
+    lines.push('');
+    if(hw.length){ lines.push('Дз:'); hw.forEach(function(x){ lines.push('• ' + x); }); }
+    else lines.push('Дз нет.');
+    return lines.join('\n');
+  }
+  function roomText(room){
+    if(!room) return 'Аудитория не указана.';
+    var m = /^(\d)(\d)\d$/.exec(room);
+    return m ? 'Корпус ' + m[1] + ', этаж ' + m[2] + ', ауд. ' + room + '.' : 'Ауд. ' + room + '.';
+  }
+  function minToStr(m){ return pad(Math.floor(m / 60)) + ':' + pad(m % 60); }
+  // Пара после большого перерыва (30 минут и больше): напоминаем за 10 минут до её начала.
+  function breakReminders(ds){
+    var ps = pairsFor(ds).filter(function(p){ return state.cancelled[ds + '|' + p.id] !== true && p.start; });
+    var out = [];
+    for(var i = 1; i < ps.length; i++){
+      var prev = ps[i - 1], cur = ps[i];
+      if(!prev.end) continue;
+      if(toMin(cur.start) - toMin(prev.end) >= 30){
+        out.push({at: minToStr(toMin(cur.start) - 10), text: 'Скоро пара, бро! ' + cur.num + ' пара в ' + cur.start + ': ' + cur.subject + '. ' + roomText(cur.room)});
+      }
+    }
+    return out;
+  }
+  function remindPush(mode, cb){
+    var tg = tgApp();
+    if(!(state.remindUrl && tg && tg.initData)){ if(cb) cb(new Error('off')); return; }
+    pairsCache = {}; ndCache = {};
+    var out = {}, breaks = {}, sample = '';
+    for(var i = 0; i <= 14; i++){
+      var ds = addDays(today(), i);
+      if(i > 0){ var t = reminderText(ds); if(t) out[ds] = t; }
+      var b = breakReminders(ds);
+      if(b.length){ breaks[ds] = b; if(!sample) sample = b[0].text; }
+    }
+    fetch(state.remindUrl, {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({initData: tg.initData, reminders: out, breaks: breaks, sample: sample,
+        enabled: state.remind !== false, enabledBreak: state.remindBreak !== false,
+        test: mode === 'evening', testBreak: mode === 'break'})})
+      .then(function(r){ return r.text(); })
+      .then(function(t){ if(cb) cb(null, t); })
+      .catch(function(e){ if(cb) cb(e); });
+  }
+  function remindSoon(){
+    if(!state.remindUrl) return;
+    clearTimeout(remindTimer);
+    remindTimer = setTimeout(function(){ remindPush(); }, 1500);
   }
 
   function h(tag, props){
@@ -965,8 +1031,50 @@ nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent
       once.forEach(function(p){ root.appendChild(listItem(p)); });
     }
     if(!state.pairs.length) root.appendChild(h('div', {class:'empty', text:'Пар пока нет. Добавь первую выше.'}));
+    var rp = remindPanel();
+    if(rp) root.appendChild(rp);
     root.appendChild(backupPanel());
     return root;
+  }
+
+  /* ---------- Напоминания ---------- */
+  function remindPanel(){
+    var tg = tgApp();
+    if(!tg || !tg.initData) return null;
+    var panel = h('div', {class:'panel'}, h('h2', {text:'Напоминания от бота'}));
+    panel.appendChild(h('p', {class:'hint', text:'Бот пришлёт вечером, что завтра, и напомнит за 10 минут до пары после большого перерыва: корпус, этаж, аудитория.'}));
+    var url = h('input', {id:'r-url', type:'url', placeholder:'https://diary-bot.твой-ник.workers.dev', 'aria-label':'Адрес сервера напоминаний', value: state.remindUrl || ''});
+    panel.appendChild(h('div', {class:'row'}, url, h('button', {class:'secondary', type:'button', text:'Сохранить', onclick:function(){
+      var v = url.value.trim().replace(/\/+$/, '');
+      if(v && v.indexOf('https://') !== 0){ toast('Адрес должен начинаться с https://'); return; }
+      state.remindUrl = v; save(); render();
+      toast(v ? 'Адрес сохранён' : 'Напоминания выключены');
+    }})));
+    if(state.remindUrl){
+      var mk = function(label, key){
+        var wrap = h('div', {style:'margin-top:14px'}, h('div', {class:'lbl', text:label, style:'margin-bottom:6px'}));
+        var seg = h('div', {class:'seg', role:'group', 'aria-label':label});
+        [[true,'Включены'],[false,'Выключены']].forEach(function(o){
+          seg.appendChild(h('button', {type:'button', text:o[1], 'aria-pressed': String((state[key] !== false) === o[0]), onclick:function(){ state[key] = o[0]; save(); render(); }}));
+        });
+        wrap.appendChild(seg);
+        return wrap;
+      };
+      panel.appendChild(mk('Вечером про завтра (20:00)', 'remind'));
+      panel.appendChild(mk('За 10 минут до пары после большого перерыва', 'remindBreak'));
+      var send = function(label, mode){
+        return h('button', {class:'secondary', type:'button', text:label, onclick:function(){
+          toast('Отправляю…');
+          remindPush(mode, function(err, t){
+            if(err) toast('Не достучался до сервера');
+            else if(t === 'sent') toast('Отправил, загляни в чат с ботом');
+            else toast('Ответ сервера: ' + String(t).slice(0, 80));
+          });
+        }});
+      };
+      panel.appendChild(h('div', {class:'row', style:'margin-top:14px;flex-wrap:wrap'}, send('Пример: вечер', 'evening'), send('Пример: перед парой', 'break')));
+    }
+    return panel;
   }
 
   /* ---------- Резервная копия ---------- */
@@ -1024,6 +1132,7 @@ nav button[aria-current="page"]{background:var(--accent-soft);color:var(--accent
   try{ var tg0 = tgApp(); if(tg0){ tg0.ready(); tg0.expand(); tgColors(getTheme()); } }catch(e){}
   render();
   cloudPull();
+  remindSoon();
 })();
 </script>
 </body>
